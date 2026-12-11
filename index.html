@@ -63,14 +63,38 @@
             letter-spacing: 1px;
         }
         .logo span { color: var(--text); font-weight: 300; }
-        .nav-links { display: flex; gap: 6px; list-style: none; }
-        .nav-links a {
-            padding: 7px 14px; border-radius: 6px; font-size: 14px;
-            color: var(--text-muted); transition: all .2s;
+        .doc-picker { position: relative; margin-left: auto; margin-right: 20px; }
+        .doc-menu-btn {
+            min-width: 190px; padding: 9px 14px; border: 1px solid var(--border);
+            border-radius: 8px; background: var(--bg-card); color: var(--text);
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 24px; font: inherit; font-size: 14px; cursor: pointer;
+            transition: border .2s, color .2s;
         }
-        .nav-links a:hover, .nav-links a.active {
-            color: var(--accent); background: var(--hover-bg);
-            text-decoration: none;
+        .doc-menu-btn:hover, .doc-menu-btn[aria-expanded="true"] {
+            border-color: var(--accent); color: var(--accent);
+        }
+        .doc-menu {
+            position: absolute; top: calc(100% + 10px); left: 0; width: 280px;
+            padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--bg-card); box-shadow: 0 12px 32px rgba(0,0,0,.3);
+            z-index: 1100;
+        }
+        .doc-menu[hidden] { display: none; }
+        .doc-search {
+            width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+            border-radius: 7px; background: var(--bg); color: var(--text);
+            font: inherit; font-size: 13px; outline: none;
+        }
+        .doc-search:focus { border-color: var(--accent); }
+        .doc-options { list-style: none; margin: 8px 0 0; padding: 0; }
+        .doc-options button {
+            width: 100%; padding: 9px 10px; border: 0; border-radius: 6px;
+            background: transparent; color: var(--text-muted); text-align: left;
+            font: inherit; font-size: 14px; cursor: pointer;
+        }
+        .doc-options button:hover, .doc-options button[aria-selected="true"] {
+            background: var(--hover-bg); color: var(--accent);
         }
         .header-actions { display: flex; gap: 10px; align-items: center; }
         .icon-btn {
@@ -130,6 +154,8 @@
             margin-left: 260px; padding: 40px 50px 80px;
             max-width: 860px; width: 100%;
         }
+        .content img { max-width: 100%; height: auto; }
+        .document-view[hidden] { display: none; }
         section { margin-bottom: 56px; padding-top: 16px; }
         h1 { font-size: 30px; margin-bottom: 8px; }
         .meta { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
@@ -192,7 +218,14 @@
             .sidebar.open { transform: translateX(0); }
             .content { margin-left: 0; padding: 28px 20px 60px; }
             .menu-toggle { display: flex; }
-            .nav-links { display: none; }
+            .doc-picker { margin-left: auto; margin-right: 10px; }
+            .doc-menu-btn { min-width: 150px; }
+            .doc-menu { left: auto; right: 0; }
+        }
+        @media (max-width: 400px) {
+            header { padding: 0 12px; }
+            .doc-picker { margin-right: 6px; }
+            .doc-menu-btn { min-width: 120px; gap: 12px; padding: 8px; }
         }
         b {
             color:#e65c00;
@@ -208,12 +241,20 @@
         <div class="logo">极品帮<span>文档中心</span></div>
         <a href="https://aaronddl.github.io/JiPinBang/#docs">点击这里返回首页</a>
     </div>
-    <ul class="nav-links">
-        <li><a href="#intro-main" class="active">关于组织</a></li>
-        <li><a href="#JPE">帮派极品事件</a></li>
-        <li><a href="#NJPE">非帮派极品事件</a></li>
-        <li><a href="#JPSN">灵异档案</a></li>
-    </ul>
+    <div class="doc-picker" id="docPicker">
+        <button class="doc-menu-btn" id="docMenuBtn" type="button" aria-expanded="false" aria-haspopup="listbox">
+            <span id="currentDocLabel">关于组织</span><span aria-hidden="true">⌄</span>
+        </button>
+        <div class="doc-menu" id="docMenu" hidden>
+            <input class="doc-search" id="docSearchInput" type="search" placeholder="搜索文档..." aria-label="搜索文档">
+            <ul class="doc-options" id="docOptions" role="listbox" aria-label="选择文档">
+                <li><button type="button" role="option" data-document="doc-intro" aria-selected="true">关于组织</button></li>
+                <li><button type="button" role="option" data-document="doc-jpe" aria-selected="false">帮派极品事件</button></li>
+                <li><button type="button" role="option" data-document="doc-njpe" aria-selected="false">非帮派极品事件</button></li>
+                <li><button type="button" role="option" data-document="doc-jpsn" aria-selected="false">灵异档案</button></li>
+            </ul>
+        </div>
+    </div>
     <div class="header-actions">
         <button class="icon-btn" id="themeBtn" title="切换主题">🌙</button>
     </div>
@@ -223,32 +264,33 @@
     <!-- 左侧目录 -->
     <aside class="sidebar" id="sidebar">
         <div class="search-wrap">
-            <input class="search-input" id="searchInput" placeholder="搜索文档...">
+            <input class="search-input" id="searchInput" placeholder="搜索目录..." aria-label="搜索当前文档目录">
         </div>
         <div class="toc-label">目录</div>
         <ul class="toc-list" id="tocList">
-            <li><a href="#intro" class="active">组织简介</a></li>
-            <li><a href="#chart">极品指数</a></li>
-            <li><a href="#aboutJPE">什么是“帮派内极品事件”</a></li>
-            <li><a href="#small-events">极品帮小事记录</a></li>
-            <li><a href="#*JPE-1">*JPE-1WYC的唐话收集</a></li>
-            <li><a href="#JPE-1">JPE-1“香肠”事件</a></li>
-            <li><a href="#JPE-2">JPE-2论阳光菇与向日葵</a></li>
-            <li><a href="#JPE-3">JPE-3阳光A事件</a></li>
-            <li><a href="#JPE-4">JPE-4厕所事件</a></li>
-            <li><a href="#JPE-5">JPE-5象棋唐话事件</a></li>
-            <li><a href="#JPE-6">JPE-6避风塘唐话事件</a></li>
-            <li><a href="#JPE-7">JPE-7唐话“聚宝盆”</a></li>
-            <li><a href="#JPE-8">JPE-8论CS2与LOL</a></li>
-            <li><a href="#JPE-9">JPE-9大司马极品话学习</a></li>
-            <li><a href="#aboutNJPE">什么是“帮派外极品事件”</a></li>
-            <li><a href="#aboutJPSN">什么是灵异档案</a></li>
-            <li><a href="#JPSN-1">JPSN-1学校***</a></li>
+            <li data-document="doc-intro"><a href="#intro" class="active">组织简介</a></li>
+            <li data-document="doc-intro"><a href="#chart">极品指数</a></li>
+            <li data-document="doc-jpe"><a href="#aboutJPE">什么是“帮派内极品事件”</a></li>
+            <li data-document="doc-jpe"><a href="#small-events">极品帮小事记录</a></li>
+            <li data-document="doc-jpe"><a href="#*JPE-1">*JPE-1WYC的唐话收集</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-1">JPE-1“香肠”事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-2">JPE-2论阳光菇与向日葵</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-3">JPE-3水管工事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-4">JPE-4厕所事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-5">JPE-5象棋唐话事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-6">JPE-6避风塘唐话事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-7">JPE-7唐话“聚宝盆”</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-8">JPE-8论CS2与LOL</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-9">JPE-9大司马极品话学习</a></li>
+            <li data-document="doc-njpe"><a href="#aboutNJPE">什么是“帮派外极品事件”</a></li>
+            <li data-document="doc-jpsn"><a href="#aboutJPSN">什么是灵异档案</a></li>
+            <li data-document="doc-jpsn"><a href="#JPSN-1">JPSN-1学校***</a></li>
         </ul>
     </aside>
 
     <!-- 右侧内容 -->
     <main class="content">
+    <article class="document-view" id="doc-intro">
     <section id="intro-main">
         <section id="intro">
             <h2>组织简介</h2>
@@ -261,7 +303,7 @@
         <section id="chart">
             <h2>极品指数</h2>
             <p class="meta">v1.0 · 更新于 2026-11-07</p>
-            <div style="width: 600px;">
+            <div style="width: 100%; max-width: 600px;">
                 <canvas id="myChart"></canvas>
             </div>
 
@@ -283,6 +325,8 @@
         </script>
     </section>
         </section>
+    </article>
+    <article class="document-view" id="doc-jpe" hidden>
     <section id="JPE">
         <section id="aboutJPE">
             <h2>什么是“帮派内极品事件”</h2>
@@ -393,11 +437,11 @@
         </section>
         <section id="JPE-3">
             
-            <h2>JPE-3阳光A事件</h2>
+            <h2>JPE-3水管工事件</h2>
             <p class="meta">v1.0 · 更新于 2026-11-07</p>
-            <h3>极品帮参与者：DHYY</h3>
-            <p>整件事不仅极品且还有点猎奇，8班极品和猎奇事件排名第二。</p>
-            <p>起因是因为DHYY觉得阳光A课程太无聊，想<b>干点牛逼的事</b>，当时他坐在最后一排，无人注意，于是突发奇想想<b>lg</b>。让人意想不到的是，被7班某同学发现，并在7班宣传，形成<b>“阳光A事件”</b></p>
+            <h3>极品帮参与者：ZZL</h3>
+            <p>整件事不仅极品且还有点猎奇。</p>
+            <p>起因是因为ZZL觉得阳光A课程太无聊，想<b>干点牛逼的事</b>，当时他坐在最后一排，无人注意，于是突发奇想想<b>lg</b>。让人意想不到的是，被7班某同学发现，并在7班宣传，形成<b>“阳光A事件”</b></p>
         </section>
         <section id="JPE-4">
             
@@ -463,6 +507,8 @@
             
         </section>
     </section>
+    </article>
+    <article class="document-view" id="doc-njpe" hidden>
         <section id="NJPE">
             <section id="aboutNJPE">
             <h2>什么是“帮派外极品事件”</h2>
@@ -473,6 +519,8 @@
             <p>最后，那些橙色高亮的字是十分重要的，它们是核心，是这个极品事件的灵魂所在，没有了它们，那么这篇NJPE就毫无意义（可能有些标注是故意的，没有什么值得关注的，比如，某篇NJPE中所以的“极品”两字都被标出，这只是管理员闲着没事干罢了，包括在线这段话的时候）</p> 
         </section>
             </section>
+    </article>
+    <article class="document-view" id="doc-jpsn" hidden>
         <section id="JPSN">
             <section id="aboutJPSN">
                 <h2>什么是灵异档案</h2>
@@ -521,6 +569,7 @@
                 </details>
             </section>
         </section>
+    </article>
     </main>
 </div>
 
@@ -537,33 +586,101 @@
         themeBtn.textContent = next === 'dark' ? '🌙' : '☀️';
     });
 
-    // 移动端菜单
+    // 移动端目录
     document.getElementById('menuBtn').addEventListener('click', () => {
         document.getElementById('sidebar').classList.toggle('open');
     });
 
-    // 目录高亮
-    const sections = document.querySelectorAll('section');
-    const tocLinks = document.querySelectorAll('.toc-list a');
+    // 文档菜单与独立目录
+    const docMenuBtn = document.getElementById('docMenuBtn');
+    const docMenu = document.getElementById('docMenu');
+    const docSearchInput = document.getElementById('docSearchInput');
+    const docOptions = Array.from(document.querySelectorAll('#docOptions button'));
+    const documents = Array.from(document.querySelectorAll('.document-view'));
+    const tocList = document.getElementById('tocList');
+    const tocLinks = Array.from(tocList.querySelectorAll('a'));
+    const tocItems = Array.from(tocList.querySelectorAll('li'));
+    const tocSearchInput = document.getElementById('searchInput');
+    let activeDocumentId = 'doc-intro';
+
+    function updateTocFilter() {
+        const keyword = tocSearchInput.value.toLowerCase();
+        tocItems.forEach(li => {
+            li.style.display = li.dataset.document === activeDocumentId &&
+                li.textContent.toLowerCase().includes(keyword) ? '' : 'none';
+        });
+    }
+
     const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 tocLinks.forEach(l => l.classList.remove('active'));
                 const active = document.querySelector(`.toc-list a[href="#${entry.target.id}"]`);
-                if (active) active.classList.add('active');
+                if (active && active.closest('li').style.display !== 'none') active.classList.add('active');
             }
         });
     }, { rootMargin: '-80px 0px -60% 0px' });
-    sections.forEach(s => observer.observe(s));
 
-    // 搜索过滤
-    document.getElementById('searchInput').addEventListener('input', function() {
+    function selectDocument(documentId) {
+        activeDocumentId = documentId;
+        const selectedOption = docOptions.find(option => option.dataset.document === documentId);
+        documents.forEach(doc => { doc.hidden = doc.id !== documentId; });
+        docOptions.forEach(option => {
+            option.setAttribute('aria-selected', option === selectedOption ? 'true' : 'false');
+        });
+        document.getElementById('currentDocLabel').textContent = selectedOption.textContent;
+        updateTocFilter();
+        tocLinks.forEach(link => link.classList.remove('active'));
+        const firstVisibleLink = tocItems.find(li => li.style.display !== 'none');
+        if (firstVisibleLink) firstVisibleLink.querySelector('a').classList.add('active');
+        observer.disconnect();
+        document.querySelectorAll(`#${documentId} section`).forEach(section => observer.observe(section));
+        docMenu.hidden = true;
+        docMenuBtn.setAttribute('aria-expanded', 'false');
+        document.getElementById('sidebar').classList.remove('open');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    docMenuBtn.addEventListener('click', () => {
+        docMenu.hidden = !docMenu.hidden;
+        docMenuBtn.setAttribute('aria-expanded', String(!docMenu.hidden));
+        if (!docMenu.hidden) {
+            docSearchInput.value = '';
+            docOptions.forEach(option => { option.closest('li').hidden = false; });
+            docSearchInput.focus();
+        }
+    });
+    docOptions.forEach(option => {
+        option.addEventListener('click', () => selectDocument(option.dataset.document));
+    });
+    docSearchInput.addEventListener('input', function() {
         const keyword = this.value.toLowerCase();
-        document.querySelectorAll('.toc-list li').forEach(li => {
-            const text = li.textContent.toLowerCase();
-            li.style.display = text.includes(keyword) ? '' : 'none';
+        docOptions.forEach(option => {
+            option.closest('li').hidden = !option.textContent.toLowerCase().includes(keyword);
         });
     });
+    document.addEventListener('click', event => {
+        if (!document.getElementById('docPicker').contains(event.target)) {
+            docMenu.hidden = true;
+            docMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !docMenu.hidden) {
+            docMenu.hidden = true;
+            docMenuBtn.setAttribute('aria-expanded', 'false');
+            docMenuBtn.focus();
+        }
+    });
+
+    // 目录搜索：仅过滤当前文档的目录
+    tocSearchInput.addEventListener('input', updateTocFilter);
+    tocLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            if (window.innerWidth <= 860) document.getElementById('sidebar').classList.remove('open');
+        });
+    });
+    selectDocument(activeDocumentId);
 
     // 回到顶部
     const topBtn = document.getElementById('topBtn');

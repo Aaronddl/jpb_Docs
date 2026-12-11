@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文档中心</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ==================== 主题变量 ==================== */
+        :root[data-theme="dark"] {
+            --bg: #0a0a0a;
+            --bg-card: #141414;
+            --bg-code: #0f0f0f;
+            --border: #1e1e1e;
+            --text: #e0e0e0;
+            --text-muted: #888;
+            --accent: #ff6600;
+            --accent-glow: rgba(255,102,0,0.25);
+            --header-bg: rgba(10,10,10,0.92);
+            --sidebar-bg: rgba(10,10,10,0.88);
+            --hover-bg: rgba(255,102,0,0.08);
+            --note-bg: rgba(255,102,0,0.08);
+        }
+        :root[data-theme="light"] {
+            --bg: #f5f5f5;
+            --bg-card: #fff;
+            --bg-code: #f0f0f0;
+            --border: #e0e0e0;
+            --text: #1a1a1a;
+            --text-muted: #999;
+            --accent: #e65c00;
+            --accent-glow: rgba(230,92,0,0.18);
+            --header-bg: rgba(255,255,255,0.92);
+            --sidebar-bg: rgba(245,245,245,0.92);
+            --hover-bg: rgba(230,92,0,0.06);
+            --note-bg: rgba(230,92,0,0.06);
+        }
+
+        /* ==================== 全局 ==================== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html { scroll-behavior:smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            transition: background .3s, color .3s;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* ==================== 顶部导航 ==================== */
+        header {
+            position: fixed; top:0; left:0; width:100%; height:60px;
+            background: var(--header-bg);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 28px; z-index: 1000;
+        }
+        .logo {
+            font-size: 18px; font-weight: 700; color: var(--accent);
+            letter-spacing: 1px;
+        }
+        .logo span { color: var(--text); font-weight: 300; }
+        .doc-picker { position: relative; margin-left: auto; margin-right: 20px; }
+        .doc-menu-btn {
+            min-width: 190px; padding: 9px 14px; border: 1px solid var(--border);
+            border-radius: 8px; background: var(--bg-card); color: var(--text);
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 24px; font: inherit; font-size: 14px; cursor: pointer;
+            transition: border .2s, color .2s;
+        }
+        .doc-menu-btn:hover, .doc-menu-btn[aria-expanded="true"] {
+            border-color: var(--accent); color: var(--accent);
+        }
+        .doc-menu {
+            position: absolute; top: calc(100% + 10px); left: 0; width: 280px;
+            padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--bg-card); box-shadow: 0 12px 32px rgba(0,0,0,.3);
+            z-index: 1100;
+        }
+        .doc-menu[hidden] { display: none; }
+        .doc-search {
+            width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+            border-radius: 7px; background: var(--bg); color: var(--text);
+            font: inherit; font-size: 13px; outline: none;
+        }
+        .doc-search:focus { border-color: var(--accent); }
+        .doc-options { list-style: none; margin: 8px 0 0; padding: 0; }
+        .doc-options button {
+            width: 100%; padding: 9px 10px; border: 0; border-radius: 6px;
+            background: transparent; color: var(--text-muted); text-align: left;
+            font: inherit; font-size: 14px; cursor: pointer;
+        }
+        .doc-options button:hover, .doc-options button[aria-selected="true"] {
+            background: var(--hover-bg); color: var(--accent);
+        }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .icon-btn {
+            width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--bg-card); color: var(--text-muted); cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; transition: all .2s;
+        }
+        .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* ==================== 布局 ==================== */
+        .layout {
+            display: flex; margin-top: 60px; min-height: calc(100vh - 60px);
+        }
+
+        /* ==================== 左侧目录 ==================== */
+        .sidebar {
+            width: 260px; position: fixed; top: 60px; left: 0;
+            height: calc(100vh - 60px); background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            padding: 20px 0; overflow-y: auto; z-index: 900;
+            transition: transform .3s;
+        }
+        .search-input {
+            width: calc(100% - 32px); margin: 0 16px 16px;
+            padding: 9px 12px 9px 36px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--bg-card);
+            color: var(--text); font-size: 13px; outline: none;
+            transition: border .2s;
+        }
+        .search-input:focus { border-color: var(--accent); }
+        .search-wrap { position: relative; }
+        .search-wrap::before {
+            content: '🔍'; position: absolute; left: 28px; top: 50%;
+            transform: translateY(-50%); font-size: 12px; opacity: .5;
+        }
+        .toc-label {
+            font-size: 10px; font-weight: 600; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 2px;
+            padding: 0 20px; margin-bottom: 8px;
+        }
+        .toc-list { list-style: none; }
+        .toc-list a {
+            display: block; padding: 8px 20px; font-size: 14px;
+            color: var(--text-muted); border-left: 3px solid transparent;
+            transition: all .2s;
+        }
+        .toc-list a:hover { background: var(--hover-bg); color: var(--text); text-decoration: none; }
+        .toc-list a.active {
+            color: var(--accent); background: var(--hover-bg);
+            border-left-color: var(--accent);
+        }
+        .toc-list .sub { padding-left: 36px; font-size: 13px; }
+
+        /* ==================== 主内容 ==================== */
+        .content {
+            margin-left: 260px; padding: 40px 50px 80px;
+            max-width: 860px; width: 100%;
+        }
+        .content img { max-width: 100%; height: auto; }
+        .document-view[hidden] { display: none; }
+        section { margin-bottom: 56px; padding-top: 16px; }
+        h1 { font-size: 30px; margin-bottom: 8px; }
+        .meta { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+        h2 {
+            font-size: 22px; color: var(--accent); margin: 40px 0 14px;
+            padding-left: 12px; border-left: 4px solid var(--accent);
+        }
+        details p {
+            font-size: 13px; color:#828282; margin: 10px 0 10px;
+            padding-left: 12px; border-left: 2px solid #e0e0e0;
+        }
+        h3 { font-size: 17px; margin: 28px 0 10px; }
+        p { color: var(--text-muted); margin-bottom: 12px; font-size: 15px; }
+        ul, ol { padding-left: 22px; margin-bottom: 14px; color: var(--text-muted); }
+        li { margin-bottom: 6px; }
+
+        /* 代码 */
+        pre {
+            background: var(--bg-code); border: 1px solid var(--border);
+            border-radius: 8px; padding: 16px 20px; overflow-x: auto;
+            margin: 16px 0; font-size: 13px; line-height: 1.6;
+        }
+        code { font-family: 'Consolas', monospace; color: var(--accent); }
+        p code, li code {
+            background: var(--bg-code); padding: 2px 6px; border-radius: 4px;
+            font-size: 13px;
+        }
+
+        /* 提示框 */
+        .note {
+            background: var(--note-bg); border-left: 4px solid var(--accent);
+            padding: 12px 16px; border-radius: 0 8px 8px 0;
+            margin: 16px 0; font-size: 14px; color: var(--text-muted);
+        }
+        .note b { color: var(--accent); }
+
+        /* 表格 */
+        table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+        th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--accent); background: var(--bg-card); }
+        td { color: var(--text-muted); }
+
+        /* 回到顶部 */
+        .top-btn {
+            position: fixed; bottom: 28px; right: 28px;
+            width: 42px; height: 42px; border-radius: 50%;
+            background: var(--accent); color: #fff; border: none;
+            cursor: pointer; font-size: 18px;
+            opacity: 0; visibility: hidden; transition: all .3s;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 14px var(--accent-glow); z-index: 999;
+        }
+        .top-btn.show { opacity: 1; visibility: visible; }
+        .top-btn:hover { transform: translateY(-2px); }
+
+        /* 移动端 */
+        .menu-toggle { display: none; }
+        @media (max-width: 860px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .content { margin-left: 0; padding: 28px 20px 60px; }
+            .menu-toggle { display: flex; }
+            .doc-picker { margin-left: auto; margin-right: 10px; }
+            .doc-menu-btn { min-width: 150px; }
+            .doc-menu { left: auto; right: 0; }
+        }
+        @media (max-width: 400px) {
+            header { padding: 0 12px; }
+            .doc-picker { margin-right: 6px; }
+            .doc-menu-btn { min-width: 120px; gap: 12px; padding: 8px; }
+        }
+        b {
+            color:#e65c00;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header>
+    <div style="display:flex;align-items:center;gap:12px">
+        <button class="icon-btn menu-toggle" id="menuBtn">☰</button>
+        <div class="logo">极品帮<span>文档中心</span></div>
+        <a href="https://aaronddl.github.io/JiPinBang/#docs">点击这里返回首页</a>
+    </div>
+    <div class="doc-picker" id="docPicker">
+        <button class="doc-menu-btn" id="docMenuBtn" type="button" aria-expanded="false" aria-haspopup="listbox">
+            <span id="currentDocLabel">关于组织</span><span aria-hidden="true">⌄</span>
+        </button>
+        <div class="doc-menu" id="docMenu" hidden>
+            <input class="doc-search" id="docSearchInput" type="search" placeholder="搜索文档..." aria-label="搜索文档">
+            <ul class="doc-options" id="docOptions" role="listbox" aria-label="选择文档">
+                <li><button type="button" role="option" data-document="doc-intro" aria-selected="true">关于组织</button></li>
+                <li><button type="button" role="option" data-document="doc-jpe" aria-selected="false">帮派极品事件</button></li>
+                <li><button type="button" role="option" data-document="doc-njpe" aria-selected="false">非帮派极品事件</button></li>
+                <li><button type="button" role="option" data-document="doc-jpsn" aria-selected="false">灵异档案</button></li>
+            </ul>
+        </div>
+    </div>
+    <div class="header-actions">
+        <button class="icon-btn" id="themeBtn" title="切换主题">🌙</button>
+    </div>
+</header>
+
+<div class="layout">
+    <!-- 左侧目录 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="search-wrap">
+            <input class="search-input" id="searchInput" placeholder="搜索目录..." aria-label="搜索当前文档目录">
+        </div>
+        <div class="toc-label">目录</div>
+        <ul class="toc-list" id="tocList">
+            <li data-document="doc-intro"><a href="#intro" class="active">组织简介</a></li>
+            <li data-document="doc-intro"><a href="#chart">极品指数</a></li>
+            <li data-document="doc-jpe"><a href="#aboutJPE">什么是“帮派内极品事件”</a></li>
+            <li data-document="doc-jpe"><a href="#small-events">极品帮小事记录</a></li>
+            <li data-document="doc-jpe"><a href="#*JPE-1">*JPE-1WYC的唐话收集</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-1">JPE-1“香肠”事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-2">JPE-2论阳光菇与向日葵</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-3">JPE-3阳光A事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-4">JPE-4厕所事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-5">JPE-5象棋唐话事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-6">JPE-6避风塘唐话事件</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-7">JPE-7唐话“聚宝盆”</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-8">JPE-8论CS2与LOL</a></li>
+            <li data-document="doc-jpe"><a href="#JPE-9">JPE-9大司马极品话学习</a></li>
+            <li data-document="doc-njpe"><a href="#aboutNJPE">什么是“帮派外极品事件”</a></li>
+            <li data-document="doc-jpsn"><a href="#aboutJPSN">什么是灵异档案</a></li>
+            <li data-document="doc-jpsn"><a href="#JPSN-1">JPSN-1学校***</a></li>
+        </ul>
+    </aside>
+
+    <!-- 右侧内容 -->
+    <main class="content">
+    <article class="document-view" id="doc-intro">
+    <section id="intro-main">
+        <section id="intro">
+            <h2>组织简介</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-07</p>
+            <p><b>极品帮</b>创立于江湖之中，汇聚了一群不甘平庸、追求极致的热血之人。我们以<b>“极品”</b>为名，以卓越为志，在各自的领域中不断突破，追求完美。</p>
+            <p>在这里，没有不可能，只有还不够努力。我们崇尚实力，尊重个性，鼓励创新，包容多元。</p>
+            <p>我们的成员数超过10个，<b>极品</b>事件数不胜数，我们每个人都是<b>极品</b>中的<b>极品</b>。只要你是一个<b>极品</b>，并愿意加入我们，那么我们就是同志了</p>
+        </section>
+
+        <section id="chart">
+            <h2>极品指数</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-07</p>
+            <div style="width: 100%; max-width: 600px;">
+                <canvas id="myChart"></canvas>
+            </div>
+
+            <script>
+                // 3. 获取上下文并创建图表
+                const ctx = document.getElementById('myChart').getContext('2d');
+        new Chart(ctx, {
+                type: 'bar', // 图表类型：bar, line, pie, doughnut 等
+                data: {
+                    labels: ['CMY', 'YYC', 'YYH', 'LBY', 'DHYY', 'ZZL', 'WYC', 'YYF', 'HYB', 'ZSK', 'WHY', 'YHX', 'SZX', 'ZXY', 'ZHX'],
+                    datasets: [{
+                        label: '极品指数',
+                        data: [6.5, 5, 7, 8, 7, 9.8, 8.4, 6.3, 9.4, 8.1, 8.3, 9, 8.6, 4.2,7],
+                        borderColor: '#e65c00',
+                        backgroundColor: '#e65c00'
+                    }]
+                }
+            });
+        </script>
+    </section>
+        </section>
+    </article>
+    <article class="document-view" id="doc-jpe" hidden>
+    <section id="JPE">
+        <section id="aboutJPE">
+            <h2>什么是“帮派内极品事件”</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-10</p>
+            <p>“帮派内极品事件”（InsideJiPinEvents，简称JPE）是指在极品帮内部发生的一些<b>极品</b>的事情，值得写入《极品事件》，往往<b>特别难绷</b>，所以观看这些事件时一定要做足心理准备。</p>
+            <p>如果你发现正文结束后，下方跟着一个details标签，你一定要打开看一看，这里往往会写一些与这个JPE相关的一些事件，有可能是成员在记录此事件时发生的<b>极品小事</b>，他们不值得被长篇大论地写进《极品事件》中，不过也<b>不能小瞧这些小事的含金量！！！</b></p>
+            <p>还有一点，如果你发现档案编号前带<b>“*”</b>，那么这代表着这是一个特殊档案，用来记录一些特别重要或特别极品的事件。</p>
+            <p>最后，那些橙色高亮的字是十分重要的，它们是核心，是这个帮派内极品事件的灵魂所在，没有了它们，那么这篇JPE就毫无意义（可能有些标注是故意的，没有什么值得关注的，比如，某篇JPE中所以的“极品”两字都被标出，这只是管理员闲着没事干罢了，包括在线这段话的时候）</p> 
+        </section>
+        <section id="small-events">
+            <h2>极品帮小事记录</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-08</p>
+            <p>极品帮小事记录是指在极品帮内部发生的一些小事情，不值得写入《极品事件》</p>
+            <details>
+                <summary>CMY</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>YYC</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>YYH</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>LBY</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>DHYY</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>ZZL</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>WYC</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>YYF</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>HYB</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>ZSK</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>WHY</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>YHX</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>SZX</summary>
+                <p>等待补充</p>
+            </details>
+            <details>
+                <summary>ZXY</summary>
+                <p>等待补充</p>
+            </details>
+
+        </section>
+
+        <section id="*JPE-1">
+            
+            <h2>*JPE-1WYC的唐话收集</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-13</p>
+            <h3>极品帮参与者：WYC</h3>
+            <h4>1.“我不来但可以打”</h4>
+            <img src="imgs/XJPE​-1_1.png" alt="微信截图" width="auto"></img>
+            <h4>2.“这期神了”</h4>
+            <img src="imgs/XJPE​-1_2.png" alt="微信截图" width="auto"></img>
+            <h4>3.“C可烦”</h4>
+            <img src="imgs/XJPE​-1_3.png" alt="微信截图" width="auto"></img>
+        </section>
+            
+        
+        <section id="JPE-1">
+            
+            <h2>JPE-1“香肠”事件</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-07</p>
+            <h3>极品帮参与者：WYC</h3>
+            <p>该事件本质是一场误会，但经过<b>极品</b>的不得了（破绷</p>   
+            <p>WYC在晚课期间与代号“香肠”的很<b>极品</b>的女生特别能聊天，关系比较好。有一次，WYC让“香肠”代他买个东西，“香肠”找机会给他背帮派外某人发现，其误认为“香肠”和WYC产生微妙关系，回班后大肆宣扬，就导致了震惊帮内外的<b>“香肠”事件</b>。</p>
+            <p>而结果是，WYC向我们表明他并没有那方面的想法，并且也向“香肠”澄清。</p>    
+            <details>
+                <summary>相关事件</summary>
+                <p>YYH记录此事件时，用水笔在记事本上书写，字迹过于丑陋，于是DHYY、LBY和ZZL对其展开“破译”，DHYY将<b>“‘香肠’事件”</b>误认为<b>“‘香肠肿’事件”</b>（我们都没有<b>轻松绷住</b></p>
+            </details>
+        </section>
+
+        <section id="JPE-2">
+            
+            <h2>JPE-2论阳光菇与向日葵</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-07</p>
+            <h3>极品帮参与者：DHYY ZZL</h3>
+            <p>整件事都很极品，ZZL还出了2个大金，当时DHYY没有绷住，YYH旁观时嘴中发出放屁声音。</p>
+            <p>起初，DHYY建议ZZL玩一下《植物大战僵尸原版》，讨论到<b>“哪个植物最牛逼”</b>这个问题，从而产生分歧。ZZL认为是向日葵，因为向日葵产50阳光，比阳光菇多。而DHYY认为阳光菇更牛逼，因为种植只需要25阳光，且长大之后能产75阳光。两人争辩过程中，ZZL爆出大金：<b>手舞足蹈跳舞，一边说：“我没丢车我好牛逼啊。”</b></p>
+        </section>
+        <section id="JPE-3">
+            
+            <h2>JPE-3阳光A事件</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-07</p>
+            <h3>极品帮参与者：DHYY</h3>
+            <p>整件事不仅极品且还有点猎奇，8班极品和猎奇事件排名第二。</p>
+            <p>起因是因为DHYY觉得阳光A课程太无聊，想<b>干点牛逼的事</b>，当时他坐在最后一排，无人注意，于是突发奇想想<b>lg</b>。让人意想不到的是，被7班某同学发现，并在7班宣传，形成<b>“阳光A事件”</b></p>
+        </section>
+        <section id="JPE-4">
+            
+            <h2>JPE-4厕所事件</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-09</p>
+            <h3>极品帮参与者：SZX CMY LBY WYC ZZL</h3>
+            <p>挺极品的一件事，没什么可以多说的</p>
+            <p>SZX、CMY、LBY、WYC、ZZL准备去教师专用厕所洗餐具，SZX说：“我要去一下厕所，你们等我一下。”他就跑进了洗手池左边的厕所，CMY听见右边厕所有声音，想在外面用钥匙把门锁了，结果钱言笑从右边出来，大喊：“CMY你牧师了。”CMY感到不对，抬头一看，<b>右边才是男厕所，左边是女厕所</b>，CMY宣布：<b>“333 No 去 Woman WC！”</b></p>
+            <details>
+                <summary>相关事件</summary>
+                <p>CMY在记录此事件时，DHYY尽力地说出唐话，想使YYH破绷，其中一句尤为经典：<b>“你喜欢画画还是放屁？”</b>让YYH当场破绷（三人都没有<b>轻松绷住</b></p>
+            </details>
+        </section>
+        <section id="JPE-5">
+            
+            <h2>JPE-5象棋唐话事件</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-10</p>
+            <h3>极品帮参与者：LBY DHYY CMY ZZL</h3>
+            <p>无疑是难绷的。</p>
+            <p>放学后，LBY与CMY在金地未未来对弈中国象棋，ZZL指导LBY，DHYY围观。指导过程中，ZZL说出唐话：<b>“我们进行一波失误……”</b>其他人当场破绷。</p>
+            
+        </section>
+        <section id="JPE-6">
+            
+            <h2>JPE-6避风塘唐话事件</h2>
+            <p class="meta">v1.1 · 更新于 2026-11-13</p>
+            <h3>极品帮参与者：ZZL DHYY CMY YYH LBY WYC SZX</h3>
+            <p>ZZL唐话仙人，唐话不断，每天至少一个。</p>
+            <p>课间，ZZL、DHYY、CMY、YYH、LBY、WYC、SZX正在讨论周四团建事宜，说到是否去避风塘聚餐。ZZL提到，其中的乳鸽和煲仔饭很不错，<b>他特别好这口</b>，他们集体破绷，WYC表示<b>笑得他钢板疼</b>，DHYY、LBY笑得互敲大腿。</p>
+            
+        </section>
+
+        <section id="JPE-7">
+            
+            <h2>JPE-7唐话“聚宝盆”</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-12</p>
+            <h3>极品帮参与者：HYB CMY DHYY</h3>
+            <p>HYB每句话都是唐话，详情见下文</p>
+            <p>放学后，HYB、DHYY和CMY在学校对面人行道上聊天。HYB看见CMY后立刻拉住拉住他的然后说出唐话：<b>“快跟我去小卖部啊偶像。”</b>一会儿后，
+                HYB从CMY头上拿下自行车头盔，然后伸进头闻了闻，然后用手指摸了一下，将头盔带回CMY头上，并说出唐话：<b>“你头盔好脏啊我不想带了。”</b>过了一会后，HYB摆弄起CMY的自行车，看到CMY在发呆，然后说出唐话：<b>“你怎么不骑车啊，我帮你骑吧。”</b>接着，过了一会儿后，他看到了
+                自行车上反着装的探照灯，HYB打开灯，此时灯光正好在CMY裆部，于是HYB说：<b>“你的迪克是亮的。”</b>在三人走了一段路后，HYB说出最极品的
+                唐话：<b>“我等会要去小卖部买点吃食。”</b>（DHYY在旁边收听，但一直破绷，最终时不时发出放屁声，并且笑得直击大腿）</p>
+            
+        </section>
+        <section id="JPE-8">
+            
+            <h2>JPE-8论CS2与LOL</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-15</p>
+            <h3>极品帮参与者：ZZL DHYY</h3>
+            <p>相似于JPE-2</p>
+            <p>体育课上，ZZL与DHYY闲来无事，在体育馆边上聊天。DHYY提议让ZZL下载英雄联盟，而ZZL则对CS2更感兴趣，两人对这两个游戏展开辩论。ZZL提到，
+                <b>打CS2可以放松眼睛</b>，他指了指体育馆另一边，说明只要将显示器放到这个距离，打电动就可以放松眼睛。此时，他将双手手指围成一个圈，比成一个
+                望远镜并放在眼前，嘴中说出唐话：<b>“我的眼睛好放松哦，哇哦！”</b><p>
+            
+        </section>
+        <section id="JPE-9">
+            
+            <h2>JPE-9大司马极品话学习</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-29</p>
+            <h3>极品帮参与者：ZZL DHYY</h3>
+            <p>ZZL的极品事件。</p>
+            <p>体育课上，ZZL与DHYY闲来无事，聊起了英雄联盟这款游戏，ZZL对DHYY说：<b>“你打游戏打得太捞了”</b></p>
+            
+        </section>
+    </section>
+    </article>
+    <article class="document-view" id="doc-njpe" hidden>
+        <section id="NJPE">
+            <section id="aboutNJPE">
+            <h2>什么是“帮派外极品事件”</h2>
+            <p class="meta">v1.0 · 更新于 2026-11-14</p>
+            <p>“帮派外极品事件”（NotInsideJiPinEvents，简称JPE）是指在极品帮外部发生的一些<b>极品</b>的事情，值得写入《极品事件》，往往<b>特别难绷</b>，所以观看这些事件时一定要做足心理准备。</p>
+            <p>如果你发现正文结束后，下方跟着一个details标签，你一定要打开看一看，这里往往会写一些与这个NJPE相关的一些事件，有可能是成员在记录此事件时发生的<b>极品小事</b>，他们不值得被长篇大论地写进《极品事件》中，不过也<b>不能小瞧这些小事的含金量！！！</b></p>
+            <p>还有一点，如果你发现档案编号前带<b>“*”</b>，那么这代表着这是一个特殊档案，用来记录一些特别重要或特别极品的事件。</p>
+            <p>最后，那些橙色高亮的字是十分重要的，它们是核心，是这个极品事件的灵魂所在，没有了它们，那么这篇NJPE就毫无意义（可能有些标注是故意的，没有什么值得关注的，比如，某篇NJPE中所以的“极品”两字都被标出，这只是管理员闲着没事干罢了，包括在线这段话的时候）</p> 
+        </section>
+            </section>
+    </article>
+    <article class="document-view" id="doc-jpsn" hidden>
+        <section id="JPSN">
+            <section id="aboutJPSN">
+                <h2>什么是灵异档案</h2>
+                <p class="meta">v1.0 · 更新于 2026-11-15</p>
+                <p>灵异档案（JiPinSuperNature，简称JPSN）由文档网站维护者编写，大部分内容为虚构，但也有部分基于真实事件的改编。胆小勿入，谨慎观看！</p>
+                
+            </section>
+            <section id="JPSN-1">
+                <h2>JPSN-1学校***</h2>
+                <p class="meta">v1.0 · 更新于 2026-11-15</p>
+                <h3>级别：★★★★★</h3><h3>无处理途径</h3>
+                <p><b>提醒</b>：由于该事件特殊，极品帮网站禁止出现对该实体的称呼，改用“***”，以免用户在观看时受害。</p>
+                <p><b>描述</b>：JPSN-1呈现一名学生外形，身高180cm左右，特征为脸部较长，约33cm，笑容极其诡异。据调查发现，JPSN-1拥有极速移动、闪现、情绪恶化等技能，因与其保持5m以上安全距离，并避免与其对视，尤其注意。</p>
+                <details>
+                    <summary><b>行为记录</b>:</summary>
+                    <p>1.持续微笑4分钟</p>
+                    <p>2.闪现</p>
+                    <p>3.侧滑步疾跑</p>
+                    <p>4.搭讪</p>
+                    <p>5.诡异微笑</p>
+                    <p>6.尖叫</p>
+                    <p>7.说出莫名其妙的话。</p>
+                    <p>8.竖大拇指。</p>
+                    <p>9.对空气说话或自言自语。</p>
+                    <p>10.独自投篮。</p>
+                    <p>11.上课时突然站起来。</p>
+                </details>
+                <!--
+                <details>
+                <summary><b>语言记录</b>:</summary>
+                <p>1.泰坦尼克号。</p>
+                <p>2.好多猎奇事件。</p>
+                <p>3.更精准的球。</p>
+                <p>4.你喜欢画画还是听音乐？</p>
+                <p>5.你喜欢做广播操的第几节？</p>
+                <p>6.你等会能不能不要嗯嗯啊啊的？</p>
+                <p>7.你看你妈了个逼！（有待证实）</p>
+                <p>8.你们说的每句话都让我很难受！（有待证实）</p>
+                <p>9.看你妈。</p>
+                </details>
+                -->
+                <details>
+                <summary><b>观察记录</b>:</summary>
+                <p>1.LBY曾经观测到***在楼下正常走路，但转眼就出现在LBY所在楼层的楼梯间。</p>
+                <p>2.YYH作为极品帮哨位，听力非凡，多次帮助网站管理员窃听到***的对话。</p>
+                </details>
+            </section>
+        </section>
+    </article>
+    </main>
+</div>
+
+<!-- 回到顶部 -->
+<button class="top-btn" id="topBtn">↑</button>
+
+<script>
+    // 主题切换
+    const themeBtn = document.getElementById('themeBtn');
+    themeBtn.addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        themeBtn.textContent = next === 'dark' ? '🌙' : '☀️';
+    });
+
+    // 移动端目录
+    document.getElementById('menuBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('open');
+    });
+
+    // 文档菜单与独立目录
+    const docMenuBtn = document.getElementById('docMenuBtn');
+    const docMenu = document.getElementById('docMenu');
+    const docSearchInput = document.getElementById('docSearchInput');
+    const docOptions = Array.from(document.querySelectorAll('#docOptions button'));
+    const documents = Array.from(document.querySelectorAll('.document-view'));
+    const tocList = document.getElementById('tocList');
+    const tocLinks = Array.from(tocList.querySelectorAll('a'));
+    const tocItems = Array.from(tocList.querySelectorAll('li'));
+    const tocSearchInput = document.getElementById('searchInput');
+    let activeDocumentId = 'doc-intro';
+
+    function updateTocFilter() {
+        const keyword = tocSearchInput.value.toLowerCase();
+        tocItems.forEach(li => {
+            li.style.display = li.dataset.document === activeDocumentId &&
+                li.textContent.toLowerCase().includes(keyword) ? '' : 'none';
+        });
+    }
+
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                tocLinks.forEach(l => l.classList.remove('active'));
+                const active = document.querySelector(`.toc-list a[href="#${entry.target.id}"]`);
+                if (active && active.closest('li').style.display !== 'none') active.classList.add('active');
+            }
+        });
+    }, { rootMargin: '-80px 0px -60% 0px' });
+
+    function selectDocument(documentId) {
+        activeDocumentId = documentId;
+        const selectedOption = docOptions.find(option => option.dataset.document === documentId);
+        documents.forEach(doc => { doc.hidden = doc.id !== documentId; });
+        docOptions.forEach(option => {
+            option.setAttribute('aria-selected', option === selectedOption ? 'true' : 'false');
+        });
+        document.getElementById('currentDocLabel').textContent = selectedOption.textContent;
+        updateTocFilter();
+        tocLinks.forEach(link => link.classList.remove('active'));
+        const firstVisibleLink = tocItems.find(li => li.style.display !== 'none');
+        if (firstVisibleLink) firstVisibleLink.querySelector('a').classList.add('active');
+        observer.disconnect();
+        document.querySelectorAll(`#${documentId} section`).forEach(section => observer.observe(section));
+        docMenu.hidden = true;
+        docMenuBtn.setAttribute('aria-expanded', 'false');
+        document.getElementById('sidebar').classList.remove('open');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    docMenuBtn.addEventListener('click', () => {
+        docMenu.hidden = !docMenu.hidden;
+        docMenuBtn.setAttribute('aria-expanded', String(!docMenu.hidden));
+        if (!docMenu.hidden) {
+            docSearchInput.value = '';
+            docOptions.forEach(option => { option.closest('li').hidden = false; });
+            docSearchInput.focus();
+        }
+    });
+    docOptions.forEach(option => {
+        option.addEventListener('click', () => selectDocument(option.dataset.document));
+    });
+    docSearchInput.addEventListener('input', function() {
+        const keyword = this.value.toLowerCase();
+        docOptions.forEach(option => {
+            option.closest('li').hidden = !option.textContent.toLowerCase().includes(keyword);
+        });
+    });
+    document.addEventListener('click', event => {
+        if (!document.getElementById('docPicker').contains(event.target)) {
+            docMenu.hidden = true;
+            docMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !docMenu.hidden) {
+            docMenu.hidden = true;
+            docMenuBtn.setAttribute('aria-expanded', 'false');
+            docMenuBtn.focus();
+        }
+    });
+
+    // 目录搜索：仅过滤当前文档的目录
+    tocSearchInput.addEventListener('input', updateTocFilter);
+    tocLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            if (window.innerWidth <= 860) document.getElementById('sidebar').classList.remove('open');
+        });
+    });
+    selectDocument(activeDocumentId);
+
+    // 回到顶部
+    const topBtn = document.getElementById('topBtn');
+    window.addEventListener('scroll', () => {
+        topBtn.classList.toggle('show', window.scrollY > 300);
+    });
+    topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+</script>
+
+</body>
+</html>
