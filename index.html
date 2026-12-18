@@ -192,6 +192,28 @@
         }
         .note b { color: var(--accent); }
 
+        /* 注释标签 */
+        .annotation {
+            border-bottom: 1px dashed var(--accent);
+            cursor: help;
+        }
+        .annotation:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
+            border-radius: 2px;
+        }
+        .annotation-tooltip {
+            position: fixed; z-index: 1200; max-width: min(280px, calc(100vw - 24px));
+            padding: 10px 13px; border: 1px solid var(--accent); border-radius: 8px;
+            background: var(--bg-card); color: var(--text); box-shadow: 0 8px 24px rgba(0,0,0,.28);
+            font-size: 13px; line-height: 1.6; pointer-events: none;
+            opacity: 0; visibility: hidden; transform: translateY(4px);
+            transition: opacity .15s, transform .15s, visibility .15s;
+        }
+        .annotation-tooltip.show {
+            opacity: 1; visibility: visible; transform: translateY(0);
+        }
+
         /* 表格 */
         table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
         th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
@@ -296,7 +318,7 @@
         <section id="intro">
             <h2>组织简介</h2>
             <p class="meta">v1.0 · 更新于 2026-11-07</p>
-            <p><b>极品帮</b>创立于江湖之中，汇聚了一群不甘平庸、追求极致的热血之人。我们以<b>“极品”</b>为名，以卓越为志，在各自的领域中不断突破，追求完美。</p>
+            <p><span class="annotation" data-note="极品帮是本文档所介绍的组织名称。" tabindex="0" role="button" aria-describedby="annotationTooltip" aria-expanded="false"><b>极品帮</b></span>创立于江湖之中，汇聚了一群不甘平庸、追求极致的热血之人。我们以<b>“极品”</b>为名，以卓越为志，在各自的领域中不断突破，追求完美。</p>
             <p>在这里，没有不可能，只有还不够努力。我们崇尚实力，尊重个性，鼓励创新，包容多元。</p>
             <p>我们的成员数超过10个，<b>极品</b>事件数不胜数，我们每个人都是<b>极品</b>中的<b>极品</b>。只要你是一个<b>极品</b>，并愿意加入我们，那么我们就是同志了</p>
         </section>
@@ -317,7 +339,7 @@
                     labels: ['CMY', 'YYC', 'YYH', 'LBY', 'DHYY', 'ZZL', 'WYC', 'YYF', 'HYB', 'ZSK', 'WHY', 'YHX', 'SZX', 'ZXY', 'ZHX'],
                     datasets: [{
                         label: '极品指数',
-                        data: [6.5, 5, 7, 8, 7, 9.8, 8.4, 6.3, 9.4, 8.1, 8.3, 9, 8.6, 4.2,7],
+                        data: [7, 5, 7, 8, 7, 9.8, 9, 6.3, 9.8, 8.1, 8.3, 9, 8.6, 4.2,7],
                         borderColor: '#e65c00',
                         backgroundColor: '#e65c00'
                     }]
@@ -585,6 +607,7 @@
 
 <!-- 回到顶部 -->
 <button class="top-btn" id="topBtn">↑</button>
+<div class="annotation-tooltip" id="annotationTooltip" role="tooltip" aria-hidden="true"></div>
 
 <script>
     // 主题切换
@@ -698,6 +721,108 @@
         topBtn.classList.toggle('show', window.scrollY > 300);
     });
     topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    // 注释标签：鼠标悬停跟随指针，触屏点击切换
+    const annotationTooltip = document.getElementById('annotationTooltip');
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    let activeAnnotation = null;
+    let pointerInitiatedFocus = false;
+
+    function positionAnnotationTooltip(x, y) {
+        const margin = 8;
+        const gap = 14;
+        const rect = annotationTooltip.getBoundingClientRect();
+        let left = x + gap;
+        let top = y + gap;
+        if (left + rect.width > window.innerWidth - margin) left = x - rect.width - gap;
+        if (top + rect.height > window.innerHeight - margin) top = y - rect.height - gap;
+        left = Math.max(margin, Math.min(left, window.innerWidth - rect.width - margin));
+        top = Math.max(margin, Math.min(top, window.innerHeight - rect.height - margin));
+        annotationTooltip.style.left = `${left}px`;
+        annotationTooltip.style.top = `${top}px`;
+    }
+
+    function showAnnotation(annotation, x, y) {
+        activeAnnotation = annotation;
+        annotationTooltip.textContent = annotation.dataset.note;
+        annotation.setAttribute('aria-expanded', 'true');
+        annotationTooltip.classList.add('show');
+        annotationTooltip.setAttribute('aria-hidden', 'false');
+        positionAnnotationTooltip(x, y);
+    }
+
+    function hideAnnotation() {
+        if (activeAnnotation) activeAnnotation.setAttribute('aria-expanded', 'false');
+        activeAnnotation = null;
+        annotationTooltip.classList.remove('show');
+        annotationTooltip.setAttribute('aria-hidden', 'true');
+    }
+
+    function showAnnotationAtElement(annotation) {
+        const rect = annotation.getBoundingClientRect();
+        showAnnotation(annotation, rect.left + rect.width / 2, rect.bottom);
+    }
+
+    document.addEventListener('pointerover', event => {
+        if (!canHover || event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+        const annotation = event.target.closest('.annotation');
+        if (annotation && annotation !== activeAnnotation) {
+            showAnnotation(annotation, event.clientX, event.clientY);
+        }
+    });
+    document.addEventListener('pointermove', event => {
+        if (!canHover || event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+        const annotation = event.target.closest('.annotation');
+        if (annotation && annotation === activeAnnotation) {
+            positionAnnotationTooltip(event.clientX, event.clientY);
+        }
+    });
+    document.addEventListener('pointerout', event => {
+        if (!canHover || event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+        const annotation = event.target.closest('.annotation');
+        if (annotation && annotation === activeAnnotation &&
+            !(event.relatedTarget instanceof Node && annotation.contains(event.relatedTarget))) {
+            hideAnnotation();
+        }
+    });
+    document.addEventListener('focusin', event => {
+        if (!(event.target instanceof Element)) return;
+        const annotation = event.target.closest('.annotation');
+        const fromPointer = pointerInitiatedFocus;
+        pointerInitiatedFocus = false;
+        if (annotation && (canHover || !fromPointer)) showAnnotationAtElement(annotation);
+    });
+    document.addEventListener('focusout', event => {
+        if (event.target === activeAnnotation) hideAnnotation();
+    });
+    document.addEventListener('click', event => {
+        pointerInitiatedFocus = false;
+        if (!(event.target instanceof Element)) return;
+        const annotation = event.target.closest('.annotation');
+        if (annotation && !canHover) {
+            if (annotation === activeAnnotation) hideAnnotation();
+            else showAnnotationAtElement(annotation);
+        } else if (!annotation) {
+            hideAnnotation();
+        }
+    });
+    document.addEventListener('pointerdown', () => {
+        pointerInitiatedFocus = true;
+    }, true);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            hideAnnotation();
+            return;
+        }
+        if ((event.key === 'Enter' || event.key === ' ') &&
+            event.target instanceof Element && event.target.matches('.annotation')) {
+            event.preventDefault();
+            if (event.target === activeAnnotation) hideAnnotation();
+            else showAnnotationAtElement(event.target);
+        }
+    });
+    window.addEventListener('resize', hideAnnotation);
+    window.addEventListener('scroll', hideAnnotation, true);
 
 </script>
 
